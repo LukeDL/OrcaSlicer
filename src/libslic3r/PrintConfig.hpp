@@ -261,7 +261,7 @@ enum SupportMaterialPattern {
 
 enum SupportMaterialStyle {
     // Appended only: the order is serialized into 3MF projects, so existing values must not move.
-    smsDefault, smsGrid, smsSnug, smsTreeOrganic, smsTreeSlim, smsTreeStrong, smsTreeHybrid, smsResin,
+    smsDefault, smsGrid, smsSnug, smsTreeOrganic, smsTreeSlim, smsTreeStrong, smsTreeHybrid,
 };
 
 enum LongRectrationLevel
@@ -277,11 +277,18 @@ enum SupportMaterialInterfacePattern {
 
 // BBS
 enum SupportType {
-    stNormalAuto, stTreeAuto, stNormal, stTree
+    // Appended only: the order is serialized into 3MF projects, so existing values must not move.
+    stNormalAuto, stTreeAuto, stNormal, stTree, stResinAuto
 };
 inline bool is_tree(SupportType stype)
 {
     return std::set<SupportType>{stTreeAuto, stTree}.count(stype) != 0;
+};
+// Resin style supports: thin vertical pillars with a conical tip, produced by their own
+// generator. There is no manual variant yet, the generator ignores painted enforcers.
+inline bool is_resin(SupportType stype)
+{
+    return stype == stResinAuto;
 };
 inline bool is_tree_slim(SupportType type, SupportMaterialStyle style)
 {
@@ -289,7 +296,7 @@ inline bool is_tree_slim(SupportType type, SupportMaterialStyle style)
 };
 inline bool is_auto(SupportType stype)
 {
-    return std::set<SupportType>{stNormalAuto, stTreeAuto}.count(stype) != 0;
+    return std::set<SupportType>{stNormalAuto, stTreeAuto, stResinAuto}.count(stype) != 0;
 };
 
 enum SeamPosition {

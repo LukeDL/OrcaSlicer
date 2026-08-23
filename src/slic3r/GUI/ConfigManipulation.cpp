@@ -566,7 +566,7 @@ void ConfigManipulation::update_print_fff_config(DynamicPrintConfig* config, con
     if (config->opt_bool("enable_support")) {
         auto   support_type = config->opt_enum<SupportType>("support_type");
         auto   support_style = config->opt_enum<SupportMaterialStyle>("support_style");
-        std::set<int> enum_set_normal = { smsDefault, smsGrid, smsSnug, smsResin };
+        std::set<int> enum_set_normal = { smsDefault, smsGrid, smsSnug };
         std::set<int> enum_set_tree   = { smsDefault, smsTreeSlim, smsTreeStrong, smsTreeHybrid, smsTreeOrganic };
         auto &           set             = is_tree(support_type) ? enum_set_tree : enum_set_normal;
         if (set.find(support_style) == set.end()) {
@@ -947,9 +947,12 @@ void ConfigManipulation::toggle_print_fff_options(DynamicPrintConfig *config, in
     toggle_field("raft_first_layer_expansion",
                  have_support_material && ((!support_is_normal_tree || support_style == smsTreeHybrid) || have_raft));
 
-    // Resin style pillars: only meaningful for that style.
+    // Resin pillars: only meaningful for that support type. The style dropdown is hidden with
+    // it, since the resin generator draws one shape and does not read support_style.
+    const bool support_is_resin = is_resin(support_type);
+    toggle_line("support_style", ! support_is_resin);
     for (auto el : { "resin_support_tip_diameter", "resin_support_pillar_diameter", "resin_support_max_bridge_length" })
-        toggle_line(el, have_support_material && support_style == smsResin);
+        toggle_line(el, have_support_material && support_is_resin);
 
     bool has_ironing = (config->opt_enum<IroningType>("ironing_type") != IroningType::NoIroning);
     for (auto el : { "ironing_pattern", "ironing_flow", "ironing_spacing", "ironing_angle", "ironing_inset", "ironing_angle_fixed" })

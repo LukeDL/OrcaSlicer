@@ -4,7 +4,6 @@
 #include <boost/log/trivial.hpp>
 #include "../libslic3r.h"
 #include "../Flow.hpp"
-#include "ResinSupport.hpp"
 
 namespace Slic3r {
 
@@ -195,10 +194,6 @@ struct SupportParameters {
         support_style = object_config.support_style;
         support_interface_pattern = object_config.support_interface_pattern;
         if (support_style != smsDefault) {
-            // Resin is drawn by its own generator; where that generator does not run it has to
-            // resolve like any other style, or the classic generator would be handed a style
-            // it cannot draw.
-            if (support_style == smsResin && ! resin_supports_active(object_config)) support_style = smsDefault;
             if ((support_style == smsSnug || support_style == smsGrid) && is_tree(object_config.support_type)) support_style = smsDefault;
             if ((support_style == smsTreeSlim || support_style == smsTreeStrong || support_style == smsTreeHybrid || support_style == smsTreeOrganic) &&
                 !is_tree(object_config.support_type))

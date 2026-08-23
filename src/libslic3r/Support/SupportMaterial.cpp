@@ -650,10 +650,7 @@ public:
         m_support_material_closing_radius(params.support_closing_radius)
     {
         if (m_style == smsDefault) m_style = smsGrid;
-        // Styles this generator cannot draw fall back to the grid. Resin is one of them: the
-        // resin generator bows out when a raft is configured, and this generator then has to
-        // produce the supports itself.
-        if (std::set<SupportMaterialStyle>{smsTreeSlim, smsTreeStrong, smsTreeHybrid, smsTreeOrganic, smsResin}.count(m_style))
+        if (std::set<SupportMaterialStyle>{smsTreeSlim, smsTreeStrong, smsTreeHybrid, smsTreeOrganic}.count(m_style))
             m_style = smsGrid;
         switch (m_style) {
         case smsGrid:
@@ -1387,7 +1384,7 @@ static inline ExPolygons detect_overhangs(
     Polygons overhang_polygons;
 
     // BBS.
-    const bool   auto_normal_support = object_config.support_type.value == stNormalAuto;
+    const bool   auto_normal_support = is_auto(object_config.support_type.value) && ! is_tree(object_config.support_type.value);
     const bool   buildplate_only = ! annotations.buildplate_covered.empty();
     // If user specified a custom angle threshold, convert it to radians.
     // Zero means automatic overhang detection.
@@ -1572,7 +1569,7 @@ static inline std::tuple<Polygons, Polygons, double> detect_contacts(
     Polygons enforcer_polygons;
 
     // BBS.
-    const bool   auto_normal_support = object_config.support_type.value == stNormalAuto;
+    const bool   auto_normal_support = is_auto(object_config.support_type.value) && ! is_tree(object_config.support_type.value);
     const bool   buildplate_only = !annotations.buildplate_covered.empty();
     float        no_interface_offset = 0.f;
 
@@ -2106,7 +2103,10 @@ SupportGeneratorLayersPtr PrintObjectSupportMaterial::top_contact_layers(
 
     // BBS: tree support is selected so normal supports need not be generated.
     // Note we still need to go through the following steps if support is disabled but raft is enabled.
-    if (m_object_config->enable_support.value && (m_object_config->support_type.value != stNormalAuto && m_object_config->support_type.value != stNormal)) {
+    // Ask whether another generator owns the supports rather than enumerating the types this one
+    // knows: the resin type falls back to this generator when it cannot run itself, and listing
+    // types by name silently produced no supports at all for it.
+    if (m_object_config->enable_support.value && is_tree(m_object_config->support_type.value)) {
         return SupportGeneratorLayersPtr();
     }
 
