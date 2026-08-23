@@ -362,7 +362,8 @@ static t_config_enum_values s_keys_map_SupportMaterialStyle {
     { "organic",        smsTreeOrganic },
     { "tree_slim",      smsTreeSlim },
     { "tree_strong",    smsTreeStrong },
-    { "tree_hybrid",    smsTreeHybrid }
+    { "tree_hybrid",    smsTreeHybrid },
+    { "resin",          smsResin }
 };
 CONFIG_OPTION_ENUM_DEFINE_STATIC_MAPS(SupportMaterialStyle)
 
@@ -6952,7 +6953,10 @@ void PrintConfigDef::init_fff_params()
                      "object scarring.\n"
                      "For tree support, slim and organic style will merge branches more aggressively and save "
                      "a lot of material (default organic), while hybrid style will create similar structure to normal support "
-                     "under large flat overhangs.");
+                     "under large flat overhangs.\n"
+                     "Resin style builds thin vertical pillars with a small conical tip, the shape resin "
+                     "printers use. It leaves a much smaller scar on the surface and is easier to remove, "
+                     "which suits miniatures, but the pillars are more fragile than a tree.");
     def->enum_keys_map = &ConfigOptionEnum<SupportMaterialStyle>::get_enum_values();
     def->enum_values.push_back("default");
     def->enum_values.push_back("grid");
@@ -6961,6 +6965,7 @@ void PrintConfigDef::init_fff_params()
     def->enum_values.push_back("tree_slim");
     def->enum_values.push_back("tree_strong");
     def->enum_values.push_back("tree_hybrid");
+    def->enum_values.push_back("resin");
     def->enum_labels.push_back(L("Default (Grid/Organic)"));
     def->enum_labels.push_back(L("Grid"));
     def->enum_labels.push_back(L("Snug"));
@@ -6968,9 +6973,42 @@ void PrintConfigDef::init_fff_params()
     def->enum_labels.push_back(L("Tree Slim"));
     def->enum_labels.push_back(L("Tree Strong"));
     def->enum_labels.push_back(L("Tree Hybrid"));
+    def->enum_labels.push_back(L("Resin"));
 
     def->mode = comAdvanced;
     def->set_default_value(new ConfigOptionEnum<SupportMaterialStyle>(smsDefault));
+
+    def = this->add("resin_support_tip_diameter", coFloat);
+    def->label = L("Resin tip diameter");
+    def->category = L("Support");
+    def->tooltip = L("Diameter of the pillar tip that touches the model, for the resin support style. "
+                     "Smaller leaves a smaller scar but is more likely to detach; it is raised to half "
+                     "the nozzle diameter when set below what the nozzle can extrude.");
+    def->sidetext = L("mm");
+    def->min = 0;
+    def->mode = comAdvanced;
+    def->set_default_value(new ConfigOptionFloat(0.4));
+
+    def = this->add("resin_support_pillar_diameter", coFloat);
+    def->label = L("Resin pillar diameter");
+    def->category = L("Support");
+    def->tooltip = L("Diameter of the vertical pillars, for the resin support style. Thicker pillars "
+                     "resist the nozzle pushing them sideways; it is raised to two support extrusion "
+                     "widths when set below what prints as a closed loop.");
+    def->sidetext = L("mm");
+    def->min = 0;
+    def->mode = comAdvanced;
+    def->set_default_value(new ConfigOptionFloat(1.0));
+
+    def = this->add("resin_support_max_bridge_length", coFloat);
+    def->label = L("Resin max bridge length");
+    def->category = L("Support");
+    def->tooltip = L("Longest diagonal strut the resin support style may use to route a pillar around "
+                     "the model or to another pillar. Longer struts reach further but sag more.");
+    def->sidetext = L("mm");
+    def->min = 0;
+    def->mode = comAdvanced;
+    def->set_default_value(new ConfigOptionFloat(10.0));
 
     def = this->add("independent_support_layer_height", coBool);
     def->label = L("Independent support layer height");

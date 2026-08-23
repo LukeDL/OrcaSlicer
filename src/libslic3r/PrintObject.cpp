@@ -1307,6 +1307,9 @@ bool PrintObject::invalidate_state_by_config_options(
             || opt_key == "support_base_pattern"
             || opt_key == "support_style"
             || opt_key == "support_object_xy_distance"
+            || opt_key == "resin_support_tip_diameter"
+            || opt_key == "resin_support_pillar_diameter"
+            || opt_key == "resin_support_max_bridge_length"
             || opt_key == "support_object_first_layer_gap"
             || opt_key == "support_base_pattern_spacing"
             || opt_key == "support_expansion"
@@ -4463,12 +4466,11 @@ void PrintObject::combine_infill()
 
 void PrintObject::_generate_support_material()
 {
-    // Milestone 1 prototype of the resin style supports, gated by ORCA_RESIN_SUPPORT.
-    // Requires supports to be enabled: this method also runs for a raft-only configuration,
-    // and the resin generator produces neither raft nor interface layers yet, so a raft
-    // is left to the regular generators instead of being silently dropped.
+    // Resin style supports. This method also runs for a raft-only configuration, and the
+    // resin generator produces neither raft nor interface layers yet, so such a
+    // configuration is left to the regular generators rather than silently losing its raft.
     // Falls through to the regular generators when it cannot produce anything.
-    if (resin_support_requested() && this->has_support() && ! this->has_raft() &&
+    if (resin_supports_active(m_config) &&
         generate_resin_support(*this, [this]() { this->throw_if_canceled(); }))
         return;
 

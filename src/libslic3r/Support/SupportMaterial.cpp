@@ -650,7 +650,10 @@ public:
         m_support_material_closing_radius(params.support_closing_radius)
     {
         if (m_style == smsDefault) m_style = smsGrid;
-        if (std::set<SupportMaterialStyle>{smsTreeSlim, smsTreeStrong, smsTreeHybrid, smsTreeOrganic}.count(m_style))
+        // Styles this generator cannot draw fall back to the grid. Resin is one of them: the
+        // resin generator bows out when a raft is configured, and this generator then has to
+        // produce the supports itself.
+        if (std::set<SupportMaterialStyle>{smsTreeSlim, smsTreeStrong, smsTreeHybrid, smsTreeOrganic, smsResin}.count(m_style))
             m_style = smsGrid;
         switch (m_style) {
         case smsGrid:

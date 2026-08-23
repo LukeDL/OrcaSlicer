@@ -260,7 +260,8 @@ enum SupportMaterialPattern {
 };
 
 enum SupportMaterialStyle {
-    smsDefault, smsGrid, smsSnug, smsTreeOrganic, smsTreeSlim, smsTreeStrong, smsTreeHybrid,
+    // Appended only: the order is serialized into 3MF projects, so existing values must not move.
+    smsDefault, smsGrid, smsSnug, smsTreeOrganic, smsTreeSlim, smsTreeStrong, smsTreeHybrid, smsResin,
 };
 
 enum LongRectrationLevel
@@ -1179,6 +1180,10 @@ PRINT_CONFIG_CLASS_DEFINE(
     ((ConfigOptionFloatOrPercent,      support_threshold_overlap))
     ((ConfigOptionFloat,               support_object_xy_distance))
     ((ConfigOptionFloat,               support_object_first_layer_gap))
+    // Resin support style.
+    ((ConfigOptionFloat,               resin_support_tip_diameter))
+    ((ConfigOptionFloat,               resin_support_pillar_diameter))
+    ((ConfigOptionFloat,               resin_support_max_bridge_length))
     ((ConfigOptionBool,                support_ironing))
     ((ConfigOptionEnum<InfillPattern>, support_ironing_pattern))
     ((ConfigOptionPercent,             support_ironing_flow))

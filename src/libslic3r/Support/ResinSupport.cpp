@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdlib>
 
 #include <boost/log/trivial.hpp>
 
@@ -24,17 +23,12 @@
 
 namespace Slic3r {
 
-bool resin_support_requested()
-{
-    const char *env = std::getenv("ORCA_RESIN_SUPPORT");
-    return env != nullptr && *env != '\0' && *env != '0';
-}
-
-// The SLA defaults describe features a laser can cure but a nozzle cannot lay down:
-// a 0.2 mm tip is a quarter of a 0.4 mm extrusion. Widen the tip to half a nozzle and
-// the pillar to a full extrusion width of radius, so a pillar is two extrusions across
-// and prints as a closed loop rather than a single unanchored line.
-static sla::SupportTreeConfig make_resin_support_cfg(double nozzle_diameter, double extrusion_width)
+// The configured diameters are what the user asked for; the floors are what the nozzle
+// can actually lay down. A 0.2 mm radius tip is a quarter of a 0.4 mm extrusion, and a
+// pillar thinner than two extrusions cannot close into a loop.
+static sla::SupportTreeConfig make_resin_support_cfg(const PrintObjectConfig &object_config,
+                                                     double nozzle_diameter,
+                                                     double extrusion_width)
 {
     sla::SupportTreeConfig cfg;
 
@@ -42,15 +36,21 @@ static sla::SupportTreeConfig make_resin_support_cfg(double nozzle_diameter, dou
     cfg.object_elevation_mm = 0.;
 
     // The pinhead tip is the contact scar: keep it as small as the nozzle allows.
-    cfg.head_front_radius_mm = std::max(cfg.head_front_radius_mm, 0.5 * nozzle_diameter);
+    cfg.head_front_radius_mm = std::max(0.5 * object_config.resin_support_tip_diameter.value,
+                                        0.5 * nozzle_diameter);
     // Back radius drives the pillar, which has to survive the nozzle pushing it sideways
     // on every layer, unlike SLA where the load is tension downwards.
-    cfg.head_back_radius_mm  = std::max(cfg.head_back_radius_mm, extrusion_width);
+    cfg.head_back_radius_mm  = std::max(0.5 * object_config.resin_support_pillar_diameter.value,
+                                        extrusion_width);
+    // A tip wider than the pillar it sits on would invert the cone.
+    cfg.head_front_radius_mm = std::min(cfg.head_front_radius_mm, cfg.head_back_radius_mm);
     // Keep the cone long enough to actually taper between the two radii.
     cfg.head_width_mm        = std::max(cfg.head_width_mm, 2. * (cfg.head_back_radius_mm - cfg.head_front_radius_mm));
     // The vertical clearance is applied to the sliced polygons below; the head itself
     // must not be driven into the model on top of that.
     cfg.head_penetration_mm  = 0.;
+
+    cfg.max_bridge_length_mm = object_config.resin_support_max_bridge_length.value;
 
     return cfg;
 }
@@ -85,7 +85,7 @@ bool generate_resin_support(PrintObject &print_object, const std::function<void(
     const double nozzle_diameter = print_object.print()->config().nozzle_diameter.get_at(
         std::max(0, print_object.config().support_filament.value - 1));
 
-    const sla::SupportTreeConfig cfg = make_resin_support_cfg(nozzle_diameter, extrusion_width);
+    const sla::SupportTreeConfig cfg = make_resin_support_cfg(print_object.config(), nozzle_diameter, extrusion_width);
 
     // IndexedMesh only keeps a pointer to the triangle set, so `mesh` has to outlive it.
     sla::IndexedMesh emesh{mesh.its};
@@ -164,11 +164,18 @@ bool generate_resin_support(PrintObject &print_object, const std::function<void(
         return false;
     }
 
-    // No raft and no interface layers yet, those are milestones 3 and 4.
+    // No interface layers yet. generate_raft_base() is called for its other job: with no
+    // raft configured it expands the bottom-most support layer by raft_first_layer_expansion,
+    // trimmed against the object and its brim, which is what gives each pillar a footprint
+    // on the bed. A raft is still routed to the other generators by the caller, so the
+    // returned raft layers are only ever empty here.
     const SupportGeneratorLayersPtr no_layers;
-    generate_support_layers(print_object, no_layers, no_layers, no_layers, intermediate_layers, no_layers, no_layers);
+    SupportGeneratorLayersPtr raft_layers = generate_raft_base(print_object, support_params,
+        print_object.slicing_parameters(), no_layers, no_layers, no_layers, intermediate_layers, layer_storage);
+
+    generate_support_layers(print_object, raft_layers, no_layers, no_layers, intermediate_layers, no_layers, no_layers);
     generate_support_toolpaths(print_object.support_layers(), print_object.config(), support_params,
-        print_object.slicing_parameters(), no_layers, no_layers, no_layers, intermediate_layers, no_layers, no_layers);
+        print_object.slicing_parameters(), raft_layers, no_layers, no_layers, intermediate_layers, no_layers, no_layers);
 
     BOOST_LOG_TRIVIAL(info) << "Resin support: " << point_gen.output().size() << " support points, "
                             << intermediate_layers.size() << " support layers.";
