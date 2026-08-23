@@ -14,6 +14,7 @@
 #include "SLA/IndexedMesh.hpp"
 #include "Support/SupportMaterial.hpp"
 #include "Support/SupportSpotsGenerator.hpp"
+#include "Support/ResinSupport.hpp"
 #include "Support/TreeSupport.hpp"
 #include "Surface.hpp"
 #include "Slicing.hpp"
@@ -4462,6 +4463,15 @@ void PrintObject::combine_infill()
 
 void PrintObject::_generate_support_material()
 {
+    // Milestone 1 prototype of the resin style supports, gated by ORCA_RESIN_SUPPORT.
+    // Requires supports to be enabled: this method also runs for a raft-only configuration,
+    // and the resin generator produces neither raft nor interface layers yet, so a raft
+    // is left to the regular generators instead of being silently dropped.
+    // Falls through to the regular generators when it cannot produce anything.
+    if (resin_support_requested() && this->has_support() && ! this->has_raft() &&
+        generate_resin_support(*this, [this]() { this->throw_if_canceled(); }))
+        return;
+
     if (is_tree(m_config.support_type.value)) {
         TreeSupport tree_support(*this, m_slicing_params);
         tree_support.throw_on_cancel = [this]() { this->throw_if_canceled(); };
