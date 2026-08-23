@@ -209,7 +209,7 @@ IndexedMesh::hit_result SupportTreeBuildsteps::pinhead_mesh_intersect(
     // of the pinhead robe (side) surface. The result will be the smallest
     // hit distance.
 
-    ccr::for_each(size_t(0), hits.size(),
+    ccr_tree::for_each(size_t(0), hits.size(),
                   [&m, &rings, sd, &hits](size_t i) {
 
        // Point on the circle on the pin sphere
@@ -267,7 +267,7 @@ IndexedMesh::hit_result SupportTreeBuildsteps::bridge_mesh_intersect(
     // Hit results
     std::array<Hit, SAMPLES> hits;
 
-    ccr::for_each(size_t(0), hits.size(),
+    ccr_tree::for_each(size_t(0), hits.size(),
                  [this, r, src, /*ins_check,*/ &ring, dir, sd, &hits] (size_t i)
     {
         Hit &hit = hits[i];
@@ -447,7 +447,7 @@ bool SupportTreeBuildsteps::connect_to_nearpillar(const Head &head,
     // Cannot insert the bridge. (further search might not worth the hassle)
     if(t < distance(bridgestart, bridgeend)) return false;
 
-    std::lock_guard<ccr::BlockingMutex> lk(m_bridge_mutex);
+    std::lock_guard<ccr_tree::BlockingMutex> lk(m_bridge_mutex);
 
     if (m_builder.bridgecount(nearpillar()) < m_cfg.max_bridges_on_pillar) {
         // A partial pillar is needed under the starting head.
@@ -748,7 +748,7 @@ void SupportTreeBuildsteps::filter()
         }
     };
 
-    ccr::for_each(size_t(0), filtered_indices.size(),
+    ccr_tree::for_each(size_t(0), filtered_indices.size(),
                   [this, &filterfn, &filtered_indices] (size_t i) {
                       filterfn(filtered_indices[i], i, m_cfg.head_back_radius_mm);
                   });
@@ -1037,7 +1037,7 @@ void SupportTreeBuildsteps::routing_to_model()
     // If it can be routed there with a bridge shorter than
     // min_bridge_distance.
 
-    ccr::for_each(m_iheads_onmodel.begin(), m_iheads_onmodel.end(),
+    ccr_tree::for_each(m_iheads_onmodel.begin(), m_iheads_onmodel.end(),
                   [this] (const unsigned idx) {
         m_thr();
 

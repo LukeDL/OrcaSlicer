@@ -116,9 +116,39 @@ inline Vec3d dirv(const Vec3d& startp, const Vec3d& endp) {
     return (endp - startp).normalized();
 }
 
+// ---------------------------------------------------------------------------
+// Execution policy for the support tree builder.
+//
+// The builder is not order independent: workers race for connection slots on
+// shared structures guarded by m_bridge_mutex and by PillarIndex::m_mutex, so
+// whichever thread arrives first decides which bridges and pillar links get
+// made. Run in parallel, the same input produces a different tree every time.
+//
+// This matters because the tree also feeds the FFF resin support type, where
+// the other generators are reproducible: slicing the same model three times
+// gave 81839 / 75844 / 77511 mesh vertices and up to 12% difference in support
+// extrusion, against 0.0-0.1% for the classic and organic generators.
+//
+// Running the builder sequentially makes it exactly reproducible at no
+// measured cost - 2.2 s either way on a 545k triangle miniature, and 244 s
+// sequential against 279-347 s parallel on a 3.7M triangle one, the mutex
+// contention apparently outweighing the gain.
+//
+// TO REVERT: change this alias back to `ccr`. That is the only edit needed;
+// everything in the builder goes through it.
+//
+// The better fix, once this project is past its MVP, is to keep the
+// parallelism and remove the order dependence instead: have each worker write
+// its candidates into a slot indexed by the element it came from, then merge
+// those slots in index order on a single thread, so the outcome no longer
+// depends on arrival time. That is a larger change to createLinks(),
+// routing_to_model() and the bridge search, which is why it is not done here.
+// ---------------------------------------------------------------------------
+using ccr_tree = ccr_seq;
+
 class PillarIndex {
     PointIndex m_index;
-    using Mutex = ccr::BlockingMutex;
+    using Mutex = ccr_tree::BlockingMutex;
     mutable Mutex m_mutex;
 
 public:
@@ -220,7 +250,7 @@ class SupportTreeBuildsteps {
     PillarIndex m_pillar_index;
 
     // When bridging heads to pillars... TODO: find a cleaner solution
-    ccr::BlockingMutex m_bridge_mutex;
+    ccr_tree::BlockingMutex m_bridge_mutex;
 
     inline IndexedMesh::hit_result ray_mesh_intersect(const Vec3d& s, 
                                                       const Vec3d& dir)
