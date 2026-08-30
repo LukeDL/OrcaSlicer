@@ -2951,6 +2951,9 @@ void TabPrint::build()
         optgroup->append_single_option_line("resin_support_tip_diameter", "support_settings_advanced");
         optgroup->append_single_option_line("resin_support_pillar_diameter", "support_settings_advanced");
         optgroup->append_single_option_line("resin_support_max_bridge_length", "support_settings_advanced");
+        optgroup->append_single_option_line("resin_support_layer_independent", "support_settings_advanced");
+        optgroup->append_single_option_line("resin_support_point_density", "support_settings_advanced");
+        optgroup->append_single_option_line("resin_support_min_point_distance", "support_settings_advanced");
         optgroup->append_single_option_line("support_object_xy_distance", "support_settings_advanced#supportobject-xy-distance");
         optgroup->append_single_option_line("support_object_first_layer_gap", "support_settings_advanced#supportobject-first-layer-gap");
         optgroup->append_single_option_line("bridge_no_support", "support_settings_advanced#dont-support-bridges");

@@ -92,6 +92,9 @@ bool generate_resin_support(PrintObject &print_object, const std::function<void(
 
     sla::SupportPointGenerator::Config ptcfg;
     ptcfg.head_diameter = float(2. * cfg.head_front_radius_mm);
+    ptcfg.no_force_inheritance = print_object.config().resin_support_layer_independent.value;
+    ptcfg.density_relative = float(print_object.config().resin_support_point_density.value);
+    ptcfg.minimal_distance = float(print_object.config().resin_support_min_point_distance.value);
 
     sla::SupportPointGenerator point_gen{emesh, ptcfg, throw_on_cancel, [](int) {}};
     // The generator samples the islands randomly. Seed it deterministically so that

@@ -7011,6 +7011,39 @@ void PrintConfigDef::init_fff_params()
     def->mode = comAdvanced;
     def->set_default_value(new ConfigOptionFloat(10.0));
 
+    def = this->add("resin_support_layer_independent", coBool);
+    def->label = L("Layer-independent supports");
+    def->category = L("Support");
+    def->tooltip = L("Each layer's supports are sized to hold that layer alone. When disabled, the "
+                     "algorithm assumes support force carries upward through the print — correct for "
+                     "SLA where cured resin transmits load, wrong for FDM where a horizontal stretch "
+                     "cannot lean on a pillar three centimetres below it. Keep enabled for FDM.");
+    def->mode = comAdvanced;
+    def->set_default_value(new ConfigOptionBool(true));
+
+    def = this->add("resin_support_point_density", coFloat);
+    def->label = L("Resin support density");
+    def->category = L("Support");
+    def->tooltip = L("Contact-point density multiplier. 1.0 matches the SLA default; higher values "
+                     "place more points, useful when a model needs more coverage than the base "
+                     "algorithm chooses. Lower this if flat overhangs come out over-supported.");
+    def->min = 0.1;
+    def->max = 10.0;
+    def->mode = comAdvanced;
+    def->set_default_value(new ConfigOptionFloat(3.0));
+
+    def = this->add("resin_support_min_point_distance", coFloat);
+    def->label = L("Resin support point spacing");
+    def->category = L("Support");
+    def->tooltip = L("Minimum distance between two contact points on the same overhang. Larger values "
+                     "space pillars out and reduce over-support on wide flat overhangs (a shield, a "
+                     "cape); smaller values allow denser packing where thin features need it.");
+    def->sidetext = L("mm");
+    def->min = 0.1;
+    def->max = 5.0;
+    def->mode = comAdvanced;
+    def->set_default_value(new ConfigOptionFloat(0.4));
+
     def = this->add("independent_support_layer_height", coBool);
     def->label = L("Independent support layer height");
     def->category = L("Support");

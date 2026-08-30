@@ -951,8 +951,22 @@ void ConfigManipulation::toggle_print_fff_options(DynamicPrintConfig *config, in
     // it, since the resin generator draws one shape and does not read support_style.
     const bool support_is_resin = is_resin(support_type);
     toggle_line("support_style", ! support_is_resin);
-    for (auto el : { "resin_support_tip_diameter", "resin_support_pillar_diameter", "resin_support_max_bridge_length" })
+    for (auto el : { "resin_support_tip_diameter", "resin_support_pillar_diameter", "resin_support_max_bridge_length",
+                     "resin_support_layer_independent", "resin_support_point_density",
+                     "resin_support_min_point_distance" })
         toggle_line(el, have_support_material && support_is_resin);
+
+    // Options that the resin support generator does not read: hide them under this style so the UI
+    // stops advertising knobs that would have no effect. Wall count, base/interface patterns and
+    // spacings only apply when extruding the pillars — but the pillars are narrow enough that only
+    // the sheath prints anyway, and we never emit interface layers. Bridge-suppression, bottom Z gap
+    // and normal-mode expansion belong to code paths the resin generator does not enter.
+    for (auto el : { "tree_support_wall_count", "support_base_pattern", "support_base_pattern_spacing",
+                     "support_angle", "support_interface_top_layers", "support_interface_bottom_layers",
+                     "support_interface_pattern", "support_interface_spacing",
+                     "support_bottom_interface_spacing", "support_bottom_z_distance",
+                     "support_expansion", "bridge_no_support" })
+        toggle_line(el, have_support_material && ! support_is_resin);
 
     bool has_ironing = (config->opt_enum<IroningType>("ironing_type") != IroningType::NoIroning);
     for (auto el : { "ironing_pattern", "ironing_flow", "ironing_spacing", "ironing_angle", "ironing_inset", "ironing_angle_fixed" })

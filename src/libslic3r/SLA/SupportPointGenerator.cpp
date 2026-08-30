@@ -261,7 +261,7 @@ void SupportPointGenerator::process(const std::vector<ExPolygons>& slices, const
                 support_force *= std::min(1.f, 20.f * bottom.area / top.area);
             }
         // Let's assign proper support force to each of them:
-        if (layer_id > 0) {
+        if (layer_id > 0 && ! m_config.no_force_inheritance) {
             for (Structure &below : layer_bottom->islands) {
                 float below_support_force = support_force_bottom[&below - layer_bottom->islands.data()];
                 float above_overlap_area = 0.f;
